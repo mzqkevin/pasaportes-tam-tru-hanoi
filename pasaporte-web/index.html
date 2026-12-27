@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pasaportes → Declaración de residencia temporal · Hanoi</title>
+  <meta name="description" content="OCR de pasaportes en el navegador y generación del XML oficial para el portal de tạm trú de Vietnam.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d5fd6'/%3E%3Crect x='12' y='16' width='40' height='32' rx='5' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='25' cy='29' r='5' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M17 42c2-5 5-7 8-7s6 2 8 7' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M40 28h7M40 35h7' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+            <circle cx="10" cy="10" r="2.2"/>
+            <path d="M6.8 16.5c.6-1.8 1.8-2.7 3.2-2.7s2.6.9 3.2 2.7"/>
+            <path d="M15.5 9h3M15.5 12h3M15.5 15h2"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Pasaportes → Portal de tạm trú</h1>
+          <p class="brand-sub">Hotel en Hanoi · Declaración de huéspedes extranjeros</p>
+        </div>
+      </div>
+      <div class="privacy-badge" title="Las fotos nunca salen de tu dispositivo">
+        <span class="dot"></span> 100% en tu navegador · sin servidor
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="steps" aria-label="Pasos del proceso">
+      <a class="step-pill" href="#step-upload"><span>1</span> Subir fotos</a>
+      <span class="step-arrow" aria-hidden="true">→</span>
+      <a class="step-pill" href="#step-guests"><span>2</span> Revisar y completar</a>
+      <span class="step-arrow" aria-hidden="true">→</span>
+      <a class="step-pill" href="#step-export"><span>3</span> Descargar XML</a>
+    </nav>
+
+    <!-- PASO 1 -->
+    <section class="card" id="step-upload">
+      <div class="card-head">
+        <span class="step-num">1</span>
+        <div class="card-title">
+          <h2>Sube las fotos de los pasaportes</h2>
+          <p>Puedes subir varias a la vez. El OCR lee automáticamente la zona MRZ y valida sus dígitos de control.</p>
+        </div>
+      </div>
+
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Arrastra o elige fotos de pasaportes">
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <strong>Arrastra las fotos aquí</strong>
+        <span>o pulsa el botón para elegirlas (JPG, PNG, WebP)</span>
+        <button type="button" class="btn primary" id="pick-btn">Elegir fotos</button>
+        <input type="file" id="file-input" accept="image/*" multiple hidden>
+      </div>
+
+      <div id="upload-list" class="upload-list" aria-live="polite"></div>
+      <div id="ocr-status" class="status-line" aria-live="polite"></div>
+
+      <div class="defaults">
+        <div class="defaults-title">Valores por defecto para los nuevos huéspedes</div>
+        <div class="defaults-grid">
+          <label class="field">
+            <span>Motivo de visita</span>
+            <select id="default-purpose">
+              <option value="turismo" selected>Turismo (Du lịch) · código 1</option>
+              <option value="congreso">Công tác (Negocios) · código 2</option>
+              <option value="estudio">Học tập (Estudio) · código 3</option>
+              <option value="visita">Thăm viếng (Visita) · código 4</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Checkout (días desde hoy)</span>
+            <input type="number" id="default-days" min="1" max="365" value="24">
+          </label>
+          <label class="field">
+            <span>Fecha de llegada</span>
+            <input type="date" id="default-arrival">
+          </label>
+          <label class="field">
+            <span>Fecha de visa / estancia permitida <em>(se introduce a mano)</em></span>
+            <input type="date" id="default-visa" placeholder="DD/MM/AAAA">
+          </label>
+        </div>
+        <p class="defaults-hint">La fecha de visa no aparece en el pasaporte: introdúcela manualmente en cada huésped (o establece un valor por defecto arriba). El motivo <strong>Turismo</strong> viene seleccionado por defecto.</p>
+      </div>
+    </section>
+
+    <!-- PASO 2 -->
+    <section class="card" id="step-guests">
+      <div class="card-head">
+        <span class="step-num">2</span>
+        <div class="card-title">
+          <h2>Revisa y completa los datos</h2>
+          <p>Comprueba lo que leyó el OCR y añade habitación y fecha de visa antes de generar el XML.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn" id="btn-add-manual">+ Añadir huésped</button>
+          <button type="button" class="btn subtle" id="btn-clear">Limpiar todo</button>
+        </div>
+      </div>
+
+      <div class="summary-bar" id="summary-bar"></div>
+      <div id="guests" class="guest-list"></div>
+      <div id="guests-empty" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">🛂</div>
+        <strong>Todavía no hay huéspedes</strong>
+        <span>Sube una foto de pasaporte arriba o pulsa «+ Añadir huésped».</span>
+      </div>
+    </section>
+
+    <!-- PASO 3 -->
+    <section class="card" id="step-export">
+      <div class="card-head">
+        <span class="step-num">3</span>
+        <div class="card-title">
+          <h2>Descarga el XML para el portal</h2>
+          <p>Genera el archivo con el formato oficial <code>Danh_Sach_Mau.xml</code> y súbelo en el portal del gobierno.</p>
+        </div>
+      </div>
+
+      <div class="export-actions">
+        <button type="button" class="btn primary big" id="btn-xml">⬇ Descargar template.xml</button>
+        <button type="button" class="btn big" id="btn-autofill">⬇ Descargar autofill.json</button>
+        <button type="button" class="btn big" id="btn-mark-known">✓ Marcar como registrados</button>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="exclude-known" checked>
+        <span>Omitir pasaportes que ya están registrados en el portal (evita duplicados)</span>
+      </label>
+
+      <div id="export-note" class="export-note" aria-live="polite"></div>
+
+      <details id="xml-preview-wrap" class="preview-wrap">
+        <summary>Ver vista previa del XML</summary>
+        <pre id="xml-preview"></pre>
+      </details>
+    </section>
+
+    <!-- AYUDA -->
+    <section class="card help" id="help">
+      <details>
+        <summary><strong>¿Cómo se usa con el portal del gobierno?</strong> <span class="summary-hint">Instrucciones y notas importantes</span></summary>
+        <div class="help-body">
+          <ol>
+            <li>Sube las fotos de pasaporte y pulsa <strong>Descargar template.xml</strong>.</li>
+            <li>En <code>tbltkbtt.bocongan.gov.vn</code> entra en <em>Quản lý NNN đang tạm trú</em> → <strong>Upload file → File XML</strong> y selecciona el archivo descargado.</li>
+            <li>Si un huésped <strong>ya figura en el portal</strong>, no subas su XML: edita su registro directamente y cambia la fecha de salida (<em>Expected departure date</em>). Marca el pasaporte como registrado aquí para no volver a incluirlo.</li>
+            <li>Para el formulario manual, usa <strong>Descargar autofill.json</strong> y pega el contenido en el botón <em>AutoFill</em> del portal.</li>
+          </ol>
+          <div class="callout">
+            <strong>Sobre «motivo de visita = Turismo»:</strong> el XML oficial de extranjeros (<code>Danh_Sach_Mau.xml</code>) <em>no contiene</em> ningún campo de motivo de visita; el código <code>1 = Du lịch (Turismo)</code> corresponde al XML de ciudadanos vietnamitas. Por seguridad se guarda el motivo en un comentario del XML y en <code>autofill.json</code>, sin añadir etiquetas no oficiales que puedan hacer fallar la importación.
+          </div>
+          <div class="help-tools">
+            <button type="button" class="btn" id="btn-import-known">Importar portal_known_passports.json</button>
+            <button type="button" class="btn" id="btn-export-known">Descargar pasaportes conocidos</button>
+            <input type="file" id="known-file" accept=".json,application/json" hidden>
+            <span id="known-msg" class="help-foot"></span>
+          </div>
+          <p class="help-foot">Los pasaportes ya conocidos y tus ajustes se guardan solo en este navegador (localStorage). Para publicar: sube esta carpeta tal cual a <strong>Cloudflare Pages</strong> (sin comandos de build, directorio de salida: raíz).</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Procesamiento local con Tesseract.js · Las imágenes no se envían a ningún servidor</span>
+    <span id="engine-status">Motor OCR: listo</span>
+  </footer>
+
+  <script src="vendor/tesseract.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
